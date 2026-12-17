@@ -7,18 +7,29 @@
     "dev": "vite --config apps/room-viewer/vite.config.ts",
     "build": "tsc && vite build --config apps/room-viewer/vite.config.ts",
     "preview": "vite preview --config apps/room-viewer/vite.config.ts",
-    "textures": "python3 .agents/skills/scan-to-threejs/scripts/fetch_textures.py"
+    "textures": "python3 .agents/skills/scan-to-threejs/scripts/fetch_textures.py",
+    "test": "node --test tools/*.test.mjs",
+    "db:generate": "drizzle-kit generate",
+    "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.20.0",
+    "@electric-sql/pglite": "^0.6.3",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1",
     "three": "^0.186.0"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.0",
+    "@types/pg": "^8.23.1",
     "@types/three": "^0.186.0",
+    "drizzle-kit": "^0.31.11",
     "gl-matrix": "^3.4.4",
     "pngjs": "^7.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.0"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

@@ -42,6 +42,19 @@ export interface Inventory {
   incident: Incident;
   imports?: string[];
 }
+/** Server-side attachment: the bytes live in a content-addressed store under `sha256`. */
+export interface EvidenceRef {
+  name: string;
+  kind: Evidence['kind'];
+  sha256: string;
+  type: string;
+  size: number;
+}
+export type StoredEntry = Omit<Entry,'evidence'> & { evidence: EvidenceRef[] };
+export type StoredInventory = Omit<Inventory,'items'> & { items: StoredEntry[] };
+type Proof = Pick<Evidence,'name'|'kind'>;
+type Counted = Omit<Entry,'evidence'> & { evidence: readonly Proof[] };
+
 export function empty(room: string): Inventory {
   return { room, revision: 0, items: [], dismissed: [], incident: {} };
 }
@@ -54,10 +67,10 @@ export function cents(input: string) {
 }
 const currency = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
 export const money = (value: number | null) => value === null ? '—' : currency.format(value/100);
-export const units = (entry: Entry, loss: boolean) => loss ? entry.stolen : entry.quantity;
+export const units = (entry: Counted, loss: boolean) => loss ? entry.stolen : entry.quantity;
 export const extended = (price: number | null, qty: number) => price === null ? null : price * qty;
 
-export function summarize(items: Entry[], loss = false) {
+export function summarize(items: readonly Counted[], loss = false) {
   let quantity = 0, unpriced = 0, missingEvidence = 0, replacement = 0, paid = 0, missingPaid = 0;
   for (const item of items) {
     const count = units(item, loss);
@@ -79,7 +92,24 @@ export const types = new Map([
 export function validateFile(file: Blob) {
   if (!types.has(file.type) || !file.size) throw Error('Choose a nonempty JPEG, PNG, WebP or PDF.');
 }
+export const isSha256 = (value: string) => /^[0-9a-f]{64}$/.test(value);
+const evidenceKinds: readonly string[] = ['Photo','Receipt','Scan photo','Document'];
+
 export function validate(data: Inventory) {
+  validateWith(data, proof => {
+    if (!(proof.blob instanceof Blob)) throw Error('Invalid attachment.');
+    validateFile(proof.blob);
+  });
+}
+export function validateStored(data: StoredInventory) {
+  validateWith(data, proof => {
+    if (!isSha256(proof.sha256) || !types.has(proof.type) ||
+        !Number.isSafeInteger(proof.size) || proof.size <= 0) throw Error('Invalid attachment.');
+  });
+}
+
+function validateWith<P extends Proof>(data: Omit<Inventory,'items'> & { items: (Counted & { evidence: P[] })[] },
+    validateProof: (proof: P) => void) {
   const text = (v: unknown) => typeof v === 'string' && v.length <= 10000;
   const price = (v: number | null) => v === null || (Number.isSafeInteger(v) && v >= 0 && v < 1e11);
   if (!text(data.room) || !Array.isArray(data.items) || !Array.isArray(data.dismissed) ||
@@ -108,9 +138,8 @@ export function validate(data: Inventory) {
       throw Error('Invalid replacement estimate or source.');
     }
     for (const proof of entry.evidence) {
-      if (!text(proof.name) || !['Photo','Receipt','Scan photo','Document'].includes(proof.kind) ||
-          !(proof.blob instanceof Blob)) throw Error('Invalid attachment.');
-      validateFile(proof.blob);
+      if (!text(proof.name) || !evidenceKinds.includes(proof.kind)) throw Error('Invalid attachment.');
+      validateProof(proof);
     }
   }
   const totals = summarize(data.items);
@@ -159,39 +188,64 @@ export function mergePurchases(current:Inventory, incoming:Inventory, key:string
   return {...current,items,imports:[...new Set([...(current.imports??[]),...(incoming.imports??[]),key])]};
 }
 
-// A single transaction commits metadata and attachment blobs together. Reject a
-// stale tab's write instead of silently overwriting newer edits to this room.
-async function transaction(room: string, change?: Inventory): Promise<Inventory> {
-  const db = await new Promise<IDBDatabase>((resolve,reject) => {
-    const request = indexedDB.open('room-inventory', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('rooms', {keyPath:'room'});
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-  try {
-    return await new Promise<Inventory>((resolve,reject) => {
-      const tx = db.transaction('rooms', change ? 'readwrite' : 'readonly');
-      const store = tx.objectStore('rooms');
-      const request = store.get(room);
-      let result: Inventory;
-      tx.onabort = () => reject(tx.error ?? Error('Could not save changes.'));
-      tx.oncomplete = () => resolve(result);
-      request.onsuccess = () => {
-        result = request.result ?? empty(room);
-        if (!change) return;
-        if (result.revision !== change.revision) {
-          reject(Error('This inventory changed in another tab. Reload before editing.'));
-          tx.abort();
-          return;
-        }
-        result = {...change, revision: result.revision+1};
-        store.put(result);
-      };
-    });
-  } finally { db.close(); }
+const INVENTORY_API = '/api/inventory/';
+const EVIDENCE_API = '/api/evidence/';
+
+export async function errorFrom(response: Response): Promise<Error> {
+  const body: { error?: string } = await response.json().catch(() => ({}));
+  return Error(body.error ?? 'Could not reach the local inventory server. Is npm run dev running?');
 }
-export const read = (room: string) => transaction(room);
-export function save(data: Inventory) {
+
+async function sha256Of(blob: Blob): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function uploadEvidence(proof: Evidence): Promise<EvidenceRef> {
+  const sha256 = await sha256Of(proof.blob);
+  const url = EVIDENCE_API + sha256;
+  // Downloads are cached as immutable, so ask the server rather than the browser cache.
+  if (!(await fetch(url, { method: 'HEAD', cache: 'no-store' })).ok) {
+    const response = await fetch(url, { method: 'PUT', headers: { 'Content-Type': proof.blob.type }, body: proof.blob });
+    if (!response.ok) throw await errorFrom(response);
+  }
+  return { name: proof.name, kind: proof.kind, sha256, type: proof.blob.type, size: proof.blob.size };
+}
+
+async function downloadEvidence(proof: EvidenceRef): Promise<Evidence> {
+  const response = await fetch(EVIDENCE_API + proof.sha256);
+  if (!response.ok) throw await errorFrom(response);
+  return { name: proof.name, kind: proof.kind, blob: new Blob([await response.arrayBuffer()], { type: proof.type }) };
+}
+
+/** Uploads any attachments the server lacks and returns the inventory with attachment references. */
+export async function toStored(data: Inventory): Promise<StoredInventory> {
+  const items = await Promise.all(data.items.map(async entry =>
+    ({ ...entry, evidence: await Promise.all(entry.evidence.map(uploadEvidence)) })));
+  return { ...data, items };
+}
+
+async function fromStored(data: StoredInventory): Promise<Inventory> {
+  const items = await Promise.all(data.items.map(async entry =>
+    ({ ...entry, evidence: await Promise.all(entry.evidence.map(downloadEvidence)) })));
+  return { ...data, items };
+}
+
+export const inventoryUrl = (room: string) => INVENTORY_API + encodeURIComponent(room);
+export const jsonRequest = (method: string, body: StoredInventory): RequestInit =>
+  ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+export async function read(room: string): Promise<Inventory> {
+  const response = await fetch(inventoryUrl(room), { cache: 'no-store' });
+  if (!response.ok) throw await errorFrom(response);
+  return fromStored(await response.json());
+}
+
+/** The server rejects a save from a stale revision, so a stale tab cannot overwrite newer edits. */
+export async function save(data: Inventory): Promise<Inventory> {
   validate(data);
-  return transaction(data.room, data);
+  const response = await fetch(inventoryUrl(data.room), jsonRequest('PUT', await toStored(data)));
+  if (!response.ok) throw await errorFrom(response);
+  const saved: StoredInventory = await response.json();
+  return { ...data, revision: saved.revision };
 }

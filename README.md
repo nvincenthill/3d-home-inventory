@@ -6,7 +6,7 @@ Use a room scan and photographs to build an editable Three.js scene. The **scan-
 
 ## Run the viewer
 
-Use Node.js 22.12+ (or a newer supported release).
+Use Node.js 24 (see `.nvmrc`).
 
 ```sh
 npm ci
@@ -28,11 +28,15 @@ Choose **Inventory** in the viewer. Review a suggestion from the model or choose
 
 In **Knolling**, click an object to see its inventory details. Choose **Edit item** to update a saved record or **Review item** to save a model suggestion without leaving the view.
 
-Records and attachments live in this browser profile at this exact address. `localhost` and `127.0.0.1` have separate storage. Use **Back up room** after changes and keep the unencrypted ZIP securely on another device. **Restore** replaces the selected room’s inventory after confirmation. Clearing site data removes local records.
+Records are saved by the local development server, not the browser, so clearing site data does not remove them. `npm run dev` keeps them in `data/inventory/`: a local Postgres database (PGlite) in `db/` and attachments in `evidence/`. That folder is ignored by git and holds unencrypted personal and policy details. To back it up, stop the dev server and copy `data/inventory/` to secure storage. **Back up room** still exports one room as a ZIP, and **Restore** replaces the selected room’s inventory after confirmation. The production preview and public build do not save inventory.
+
+Inventories saved in this browser before the database existed are copied into it automatically when you open an inventory, for any room the database does not have yet. A room that is already in the database is never overwritten. The browser copy stays where it was. To test against a separate database, start the dev server with `INVENTORY_DATA_DIR=<folder>`.
 
 For a theft report, edit each affected record, choose **Mark as stolen** and enter the quantity missing. Open **Reports** and choose **Theft claim** to add incident details, review totals and export just those losses. Extract the ZIP before opening `report.html` so photos and receipt links work. The ZIP also includes an itemized CSV. A report export cannot be used as a backup. The app does not send reports anywhere.
 
-Run the inventory tests with `node --test tools/inventory.test.mjs`.
+Run the inventory tests with `npm test`.
+
+To change the database schema, edit `apps/room-viewer/server/schema.ts`, run `npm run db:generate` and commit the generated SQL in `apps/room-viewer/server/migrations/`. Pending migrations apply automatically when `npm run dev` starts. `npm run db:studio` opens a local browser for the data; stop the dev server first, because only one process can open the database at a time.
 
 ## Import a room scan
 

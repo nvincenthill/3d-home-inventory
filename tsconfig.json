@@ -20,6 +20,8 @@
     "apps/room-viewer/src",
     "apps/room-viewer/tools",
     "demos",
-    "packages"
+    "packages",
+    "apps/room-viewer/server",
+    "drizzle.config.ts"
   ]
 }
