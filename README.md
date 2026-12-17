@@ -2,13 +2,7 @@
 
 [![Watch the video: 3D Model Anything](docs/images/thumb-1.png)](https://www.youtube.com/watch?v=JGQCcCzuS88)
 
-Capture a room on an iPhone, then use its geometry and photographs to build an editable Three.js scene with an AI coding agent.
-
-[Download the free iPhone app](https://apps.apple.com/app/3d-model-anything/id6825843398) · [App support](https://wesbos.github.io/3d-model-anything/support.html)
-
-This repository includes the **3D Model Anything iPhone app**, a **Three.js viewer** and the **scan-to-threejs agent skill**.
-
-The app records the evidence. The skill guides an agent through measurement, modeling and matched-camera visual comparisons. This is an iterative reconstruction workflow, not a one-click scan-to-perfect-model converter. The current workflow focuses on rooms and interiors.
+Use a room scan and photographs to build an editable Three.js scene. The **scan-to-threejs** skill guides a coding agent through measurement, modeling and comparison with the original photos. Use the **web viewer** to explore the room and document its contents.
 
 ## Run the viewer
 
@@ -40,13 +34,9 @@ For a theft report, edit each affected record, choose **Mark as stolen** and ent
 
 Run the inventory tests with `node --test tools/inventory.test.mjs`.
 
-## Capture your own space
+## Import a room scan
 
-[Get 3D Model Anything free on the App Store](https://apps.apple.com/app/3d-model-anything/id6825843398). Scanning requires a LiDAR-equipped iPhone Pro or iPad Pro running iOS/iPadOS 17 or later. Devices without LiDAR can import, view and share existing scans.
-
-See [the iPhone app guide](apps/house-capture/README.md) for scanning, sharing and optionally building from source with Xcode.
-
-Export a room or session through the system share sheet and extract it into an ignored `data/captures-in/<room>/` directory. Exports keep the existing `house-capture/5` contract; changing the app name does not change the files.
+Extract the scan ZIP into `data/captures-in/<room>/`. Git ignores this directory. The import tools support individual sessions (`house-capture/5`) and whole houses (`house-project/1`).
 
 ## Use the skill
 
@@ -66,4 +56,4 @@ The public build excludes private rooms, scans and inventory backups. Keep your 
 
 Reusable source code and the skill are MIT licensed. The supplied office images/textures have separate [asset terms](ASSETS-LICENSE.md). Third-party marks, artwork and depicted products are not licensed by the code license.
 
-See [release status](docs/release-status.md) for validation and iPhone distribution steps.
+See [viewer checks](docs/release-status.md) for build, import and privacy checks.

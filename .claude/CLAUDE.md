@@ -1,10 +1,9 @@
 # 3D Model Anything
 
 ## Project Overview
-Capture a room on an iPhone, then use its geometry and photographs to build an editable Three.js scene with an AI coding agent. See `README.md` for the full picture.
+Use a room scan and photographs to build an editable Three.js scene with an AI coding agent. See `README.md` for the full picture.
 
 - `apps/room-viewer/` — Vite + Three.js viewer (dollhouse, walking, overhead, wireframe, knolling views) and the `play.html` playground
-- `apps/house-capture/` — the iPhone capture app (Swift / Xcode)
 - `packages/room-runtime/` — shared rendering, lighting, materials and wall helpers
 - `packages/room-physics/` — Rapier physics, player, interaction and tagging
 - `demos/` — room scenes; `demos/local/` is private and gitignored

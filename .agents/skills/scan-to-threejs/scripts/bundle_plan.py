@@ -93,8 +93,8 @@ def main():
     # per-wall summary: which walls are seen head-on by some photo
     print(f'{len(S["walls"])} walls, {len(S["doors"])} doors, {len(S["windows"])} windows, {len(S["openings"])} openings, '
           f'{len(S["objects"])} objects, {len(photos)} photos')
-    # same rule as the app's coverage map (Coverage.swift): 0.5 m wall segments; a photo
-    # covers one if it's 0.3-4.5 m away, inside the central 60 deg, and within ~70 deg of head-on
+    # A photo covers a 0.5 m wall segment if it's 0.3-4.5 m away, inside the central
+    # 60 deg, and within ~70 deg of head-on.
     def sees(ph, p, n=None):
         pm = mat(ph['transform'])
         pc, f = col(pm, 3), col(pm, 2)

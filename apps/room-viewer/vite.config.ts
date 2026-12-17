@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
@@ -11,17 +10,6 @@ export default defineConfig({
   base: process.env.VIEWER_BASE || '/',
   optimizeDeps: { include: ['three/addons/objects/Reflector.js'] },
   publicDir,
-  // Keep shared assets available locally. The public site needs only the
-  // support pages, not a copy of the retired demo's models and textures.
-  plugins: [{
-    name: 'public-support-pages',
-    apply: 'build',
-    generateBundle() {
-      for (const fileName of ['privacy.html', 'support.html']) {
-        this.emitFile({ type: 'asset', fileName, source: readFileSync(resolve(publicDir, fileName)) });
-      }
-    },
-  }],
   server: {
     host: '127.0.0.1', port: 5188, strictPort: true, fs: { allow: [repository] },
     // Render evidence is output, not application source. Publishing a preview

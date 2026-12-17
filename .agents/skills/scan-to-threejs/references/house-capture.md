@@ -3,8 +3,7 @@
 Current app exports use `house-project/1` for a house and `house-capture/5` for each session.
 Detect the files and inspect `format` before processing. An unpacked whole house contains
 `house.json`, `zones/` and `sessions/`; a session contains `manifest.json`, `rooms/` and `photos/`.
-Use the actual session folder with the bundle scripts, not the house root. The maintained app
-reference is `apps/house-capture/README.md` in this repository.
+Run the bundle scripts on the session folder inside the house export.
 
 ## Whole-house import
 
