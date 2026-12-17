@@ -5,27 +5,26 @@
 All TypeScript source files use kebab-case filenames.
 
 ```
-✅ article-row.tsx
-✅ signal-panel.tsx
-✅ use-trade-signals.ts
-✅ query-client.ts
+✅ camera-depth.ts
+✅ wall-overlaps.ts
+✅ knolling-pack.ts
 
-❌ ArticleRow.tsx       (PascalCase)
-❌ signalPanel.tsx      (camelCase)
-❌ signal_panel.tsx     (snake_case)
+❌ CameraDepth.ts       (PascalCase)
+❌ wallOverlaps.ts      (camelCase)
+❌ knolling_pack.ts     (snake_case)
 ```
 
-**Component names inside the file remain PascalCase** — only the filename is kebab-case:
-```tsx
-// file: article-row.tsx
-export function ArticleRow() { ... }
+**Class names inside the file remain PascalCase** — only the filename is kebab-case:
+```ts
+// file: hull-cache.ts
+export class HullCache { ... }
 ```
 
 ## Directories — kebab-case
 ```
-✅ components/signal-panel/
-✅ lib/hooks/
-❌ components/SignalPanel/
+✅ packages/room-runtime/
+✅ apps/room-viewer/src/inventory/
+❌ packages/RoomRuntime/
 ```
 
 ## When renaming
