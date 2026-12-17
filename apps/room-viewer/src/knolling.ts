@@ -3,7 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { batchStatic } from '../../../packages/room-runtime/batch';
 import { packObjects } from './knolling-pack';
-import type { BuiltRoom } from '../../../packages/room-runtime/types';
+import type { BuiltRoom, RoomModule } from '../../../packages/room-runtime/types';
 
 interface Item { name: string; object: THREE.Object3D; size: THREE.Vector3; origin: THREE.Vector3; source: THREE.Object3D }
 const inventory = new WeakMap<BuiltRoom, Item[]>();
@@ -43,6 +43,22 @@ export function collectInventory(room: BuiltRoom) {
     items.push({ name: label(source.name), object, size, origin: bounds.getCenter(new THREE.Vector3()), source });
   }
   inventory.set(room, items.sort((a, b) => Math.max(b.size.x,b.size.z) * Math.max(b.size.y,b.size.z) - Math.max(a.size.x,a.size.z) * Math.max(a.size.y,a.size.z)));
+}
+
+/** Lightweight suggestions only. Do not infer ownership or prices from a model. */
+export function suggestedItems(room: BuiltRoom) {
+  const seen = new Map<string, number>();
+  return (inventory.get(room) ?? []).map(({name,source})=>{
+    const count = (seen.get(source.name) ?? 0)+1;
+    seen.set(source.name,count);
+    const hint = source.userData.inventory as {name?:string; category?:string; photo?:number} | undefined;
+    return {
+      key: source.name+'#'+count,
+      name: hint?.name ?? (count===1 ? name : name+' '+count),
+      category: hint?.category ?? '',
+      photo: hint?.photo,
+    };
+  });
 }
 
 /** Shared arrangement for the interactive view and deterministic animations. */
@@ -99,14 +115,33 @@ export function createKnollingLayout(room: BuiltRoom) {
   return {objects,items,laidOut,packed,originalGeometries};
 }
 
+/** Keep the visible meshes and their fixed world transforms before batching
+ * combines parts from different items. Only raycast inside candidate bounds. */
+export function createKnollingPicker({laidOut}: ReturnType<typeof createKnollingLayout>) {
+  const targets=laidOut.map(({orient})=>{
+    const meshes:THREE.Mesh[]=[];
+    orient.traverseVisible(node=>{ if(node instanceof THREE.Mesh) meshes.push(node); });
+    return {bounds:new THREE.Box3().setFromObject(orient),meshes};
+  });
+  return (raycaster:THREE.Raycaster)=>{
+    let nearest=Infinity, index:number|undefined;
+    for(const [i,{bounds,meshes}] of targets.entries()) {
+      if(!raycaster.ray.intersectsBox(bounds)) continue;
+      const hit=raycaster.intersectObjects(meshes,false)[0];
+      if(hit && hit.distance<nearest) { nearest=hit.distance; index=i; }
+    }
+    return index;
+  };
+}
+
 let cleanup: (()=>void) | undefined;
 export function stopKnolling() { cleanup?.(); cleanup=undefined; }
-export async function showKnolling(host: HTMLElement, room: BuiltRoom, title: string) {
+export async function showKnolling(host: HTMLElement, room: BuiltRoom, {id,label:title}: RoomModule) {
   stopKnolling();host.replaceChildren();
-  const items=inventory.get(room)??[];
+  const items=suggestedItems(room);
   const caption=document.createElement('header');
   const heading=document.createElement('h1');heading.textContent=title;
-  const note=document.createElement('p');note.textContent=`${items.length} modeled objects & assemblies · Same scale · Drag to orbit · Right-drag to pan · Scroll to zoom`;
+  const note=document.createElement('p');note.textContent=`${items.length} objects at the same scale · Click an item for inventory details · Drag to orbit · Right-drag to pan · Scroll to zoom`;
   const fitButton=document.createElement('button');fitButton.textContent='Fit all';
   caption.append(heading,note,fitButton);host.append(caption);
   if(!items.length){note.textContent='No individually modeled objects in this room yet.';return;}
@@ -114,13 +149,16 @@ export async function showKnolling(host: HTMLElement, room: BuiltRoom, title: st
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
   renderer.toneMapping=THREE.AgXToneMapping;renderer.toneMappingExposure=1.05;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
-  host.prepend(renderer.domElement);renderer.domElement.setAttribute('aria-label','Overhead knolling arrangement');
+  const canvas=renderer.domElement;
+  host.prepend(canvas);canvas.setAttribute('aria-label','Overhead knolling arrangement. Click an item for inventory details.');
   const scene=new THREE.Scene();scene.background=new THREE.Color('#d7d0c1');
   const studio=new RoomEnvironment(),pmrem=new THREE.PMREMGenerator(renderer);
   const environment=pmrem.fromScene(studio,.08);scene.environment=environment.texture;scene.environmentIntensity=.3;
   studio.dispose();pmrem.dispose();
   scene.add(new THREE.HemisphereLight('#fffaf0','#a59b85',2));
-  const {objects,packed,originalGeometries}=createKnollingLayout(room);
+  const layout=createKnollingLayout(room);
+  const {objects,packed,originalGeometries}=layout;
+  const pick=createKnollingPicker(layout);
   scene.add(objects);
   batchStatic(objects,[],{mergeDynamic:true});
   const floorMaterial=new THREE.MeshStandardMaterial({color:'#d7d0c1',roughness:1});
@@ -139,7 +177,55 @@ export async function showKnolling(host: HTMLElement, room: BuiltRoom, title: st
   const fit=()=>{const aspect=host.clientWidth/host.clientHeight;const height=Math.max(packed.height+1.4,(packed.width+1)/aspect);camera.left=-height*aspect/2;camera.right=height*aspect/2;camera.top=height/2;camera.bottom=-height/2;camera.zoom=1;camera.position.set(0,30,.001);controls.target.set(0,0,0);camera.updateProjectionMatrix();controls.update();render();};
   const resize=()=>{renderer.setSize(host.clientWidth,host.clientHeight);fit();};
   const observer=new ResizeObserver(resize);observer.observe(host);
-  controls.addEventListener('change',render);fitButton.addEventListener('click',fit);renderer.domElement.addEventListener('dblclick',fit);
+  const raycaster=new THREE.Raycaster();
+  function itemAt(event:MouseEvent) {
+    const rect=canvas.getBoundingClientRect();
+    camera.updateMatrixWorld();
+    raycaster.setFromCamera(new THREE.Vector2(
+      (event.clientX-rect.left)/rect.width*2-1, 1-(event.clientY-rect.top)/rect.height*2
+    ),camera);
+    return pick(raycaster);
+  }
+  let press:PointerEvent|undefined;
+  let clickTimer=0;
+  const moved=(event:MouseEvent)=>!press || Math.hypot(event.clientX-press.clientX,event.clientY-press.clientY)>5;
+  canvas.onpointerdown=event=>{
+    clearTimeout(clickTimer);
+    clickTimer=0;
+    press=event.isPrimary && event.button===0 ? event : undefined;
+  };
+  canvas.onpointercancel=()=>{ press=undefined; };
+  canvas.onpointermove=canvas.onpointerup=event=>{
+    if(moved(event)) press=undefined;
+    if(event.pointerType!=='touch') {
+      canvas.style.cursor=event.buttons?'grabbing':itemAt(event)===undefined?'grab':'pointer';
+    }
+  };
+  canvas.onclick=event=>{
+    if(moved(event) || event.detail>1) return;
+    press=undefined;
+    const index=itemAt(event);
+    if(index===undefined) return;
+    // Give a double-click a chance to fit the view without opening a dialog.
+    const timer=window.setTimeout(async()=>{
+      try {
+        const {showItem}=await import('./inventory/details');
+        if(!disposed && timer===clickTimer) await showItem(host,id,title,room,items[index]);
+      } catch(error) {
+        console.error(error);
+        if(!disposed) note.textContent='Could not open item details. Reload the viewer to retry.';
+      }
+    },220);
+    clickTimer=timer;
+  };
+  controls.addEventListener('change',render);fitButton.addEventListener('click',fit);canvas.ondblclick=fit;
   host.dataset.ready='0';host.dataset.items=String(items.length);resize();
-  cleanup=()=>{disposed=true;cancelAnimationFrame(pending);observer.disconnect();controls.dispose();environment.dispose();light.shadow.dispose();floorGeometry.dispose();floorMaterial.dispose();objects.traverse(o=>{if(o instanceof THREE.Mesh&&!originalGeometries.has(o.geometry))o.geometry.dispose();});renderer.dispose();renderer.forceContextLoss();};
+  cleanup=()=>{
+    disposed=true;clearTimeout(clickTimer);cancelAnimationFrame(pending);observer.disconnect();controls.dispose();
+    host.querySelectorAll('dialog').forEach(d=>d.close());
+    host.replaceChildren();
+    environment.dispose();light.shadow.dispose();floorGeometry.dispose();floorMaterial.dispose();
+    objects.traverse(o=>{if(o instanceof THREE.Mesh&&!originalGeometries.has(o.geometry))o.geometry.dispose();});
+    renderer.dispose();renderer.forceContextLoss();
+  };
 }

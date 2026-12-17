@@ -49,10 +49,6 @@ const [R, room] = await Promise.all([loadRapier(), roomModule.build()]).catch(er
   throw error;
 });
 scene.add(room.group, room.lights);
-if (roomId === 'office-v4') {
-  const { makeOfficeContentsThrowable } = await import('../../../../demos/office-v4/play-physics');
-  makeOfficeContentsThrowable(room);
-}
 if (!q.has('nobatch')) room.optimize?.();
 progress('Preparing room lighting…', .45);
 await precompileRoomRendering(renderer, scene, room, camera);
@@ -105,9 +101,7 @@ let throws = 0;
 const launched = new Set<number>();
 const knocked = new Set<number>();
 let roundStarted = false;
-// The authored orbit-view walk point overlaps the v4 cabinet and plant colliders.
 const walkStart = new THREE.Vector3(...room.camera.walk);
-if (roomId === 'office-v4') walkStart.set(2.5, 1.6, 1.5);
 const fpv = new FirstPerson(canvas, physics, camera, walkStart, new THREE.Vector3(...room.camera.walkLook), {
   start: startPlaying,
   pause,
@@ -120,8 +114,8 @@ function setView(firstPerson: boolean) {
   fpv.setActive(firstPerson);
   document.body.dataset.playView = firstPerson ? 'fpv' : 'playground';
   document.querySelectorAll<HTMLButtonElement>('button[data-play-view]').forEach(button => button.setAttribute('aria-pressed', String((button.dataset.playView === 'fpv') === firstPerson)));
-  document.querySelector('#menu-title')!.textContent = firstPerson ? 'Step inside your office.' : 'Click. Throw.';
-  document.querySelector('#go')!.textContent = firstPerson ? 'Enter office' : 'Back to throwing';
+  document.querySelector('#menu-title')!.textContent = firstPerson ? 'Step inside the room.' : 'Click. Throw.';
+  document.querySelector('#go')!.textContent = firstPerson ? 'Enter room' : 'Back to throwing';
 
   document.querySelector('#lock-error')!.textContent = '';
   camera.fov = firstPerson ? 75 : 55;
@@ -132,7 +126,10 @@ function setView(firstPerson: boolean) {
     shadows.invalidateAll();
     pause();
   } else { frameRoom(); startPlaying(); }
-  const url = new URL(location.href); url.searchParams.set('mode', firstPerson ? 'fpv' : 'playground'); history.replaceState(null, '', url);
+  const url = new URL(location.href);
+  url.searchParams.set('room',roomId);
+  url.searchParams.set('mode', firstPerson ? 'fpv' : 'playground');
+  history.replaceState(null, '', url);
   dirty = true;
 }
 document.querySelectorAll<HTMLButtonElement>('button[data-play-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.playView === 'fpv')));

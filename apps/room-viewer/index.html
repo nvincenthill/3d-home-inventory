@@ -11,6 +11,10 @@
     <header class="viewer-topbar">
       <a class="brand" href="/" aria-label="3D Model Anything home"><span class="brand-mark" aria-hidden="true">⌂</span> 3D Model Anything</a>
       <output id="viewer-status" aria-live="polite">Loading room…</output>
+      <button id="inventory-toggle" aria-controls="inventory" aria-pressed="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="4" width="16" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="#283328"/><path d="m7 11 1.5 1.5L11 10m2 1h4M7 17h10"/></svg>
+        Inventory
+      </button>
       <button id="controls-toggle" aria-expanded="false" aria-controls="sidebar">Controls</button>
     </header>
     <aside id="sidebar" aria-label="Room controls">
@@ -73,9 +77,10 @@
       <canvas id="scene"></canvas>
       <section id="layout" hidden aria-label="Overhead room layout"></section>
       <section id="knolling" hidden aria-label="Knolling arrangement"></section>
+      <section id="inventory" hidden aria-label="Room inventory"></section>
 
       <div id="loader"><div class="bar"><div class="fill"></div></div><p>Loading… <span class="pct"></span></p></div>
     </main>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/start.ts"></script>
   </body>
 </html>

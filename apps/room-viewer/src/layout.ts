@@ -35,8 +35,14 @@ export function showLayout(host: HTMLElement, room: RoomLayout, name: string) {
   for (const r of outlines) svg.append(el('polygon', { points: r.polygon.map(p => p.join(',')).join(' '), fill: r.color, 'fill-opacity': room.rooms ? .22 : 1 }));
   for (const [i, o] of room.objects.entries()) {
     const color = o.category === 'table' ? '#d8bd93' : o.category === 'storage' ? '#b8cbbd' : '#bcc9d5';
-    const group = el('g', { transform: `translate(${o.center[0]} ${o.center[2]}) rotate(${-o.rotY * 180 / Math.PI})` });
-    group.append(el('rect', { x: -o.size[0]/2, y: -o.size[2]/2, width: o.size[0], height: o.size[2], fill: color, stroke: '#73837d', 'stroke-width': .015 }));
+    const style = { fill: color, stroke: '#73837d', 'stroke-width': .015 };
+    const group = el('g');
+    if (o.footprint) {
+      group.append(el('polygon', { points: o.footprint.map(p => p.join(',')).join(' '), ...style }));
+    } else {
+      group.setAttribute('transform', `translate(${o.center[0]} ${o.center[2]}) rotate(${-o.rotY * 180 / Math.PI})`);
+      group.append(el('rect', { x: -o.size[0]/2, y: -o.size[2]/2, width: o.size[0], height: o.size[2], ...style }));
+    }
     group.append(el('title', {}, `${i + 1}. ${o.category} — ${o.size[0].toFixed(2)} × ${o.size[2].toFixed(2)} m`));
     svg.append(group);
   }

@@ -4,9 +4,9 @@
 
 Capture a room on an iPhone, then use its geometry and photographs to build an editable Three.js scene with an AI coding agent.
 
-[Download the free iPhone app](https://apps.apple.com/app/3d-model-anything/id6825843398) · [Open the office viewer](https://wesbos.github.io/3d-model-anything/) · [App support](https://wesbos.github.io/3d-model-anything/support.html)
+[Download the free iPhone app](https://apps.apple.com/app/3d-model-anything/id6825843398) · [App support](https://wesbos.github.io/3d-model-anything/support.html)
 
-This repository includes the **3D Model Anything iPhone app**, a **Three.js viewer**, the **scan-to-threejs agent skill**, and **Wes’s detailed office demo**.
+This repository includes the **3D Model Anything iPhone app**, a **Three.js viewer** and the **scan-to-threejs agent skill**.
 
 The app records the evidence. The skill guides an agent through measurement, modeling and matched-camera visual comparisons. This is an iterative reconstruction workflow, not a one-click scan-to-perfect-model converter. The current workflow focuses on rooms and interiors.
 
@@ -19,14 +19,26 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5188. Explore the office in dollhouse, walking, overhead, wireframe and knolling views. The playground is at `/play.html?room=office-v4&mode=fpv`.
+Open http://127.0.0.1:5188. Explore your rooms in dollhouse, walking, overhead, wireframe and knolling views. The playground is at `/play.html?mode=fpv`.
 
 ```sh
 npm run build
 npm run preview
 ```
 
-The demo includes the reconstructed office and selected textures. Original scans and photo collections are not distributed; Scan and Overlay are disabled for this example. Those modes remain available for your own rooms with reference assets.
+The production preview shows an empty room list because private rooms are available only through the local development server.
+
+## Document belongings
+
+Choose **Inventory** in the viewer. Review a suggestion from the model or choose **Add item** for anything missing. Only saved items count. Enter prices in USD per unit, leave unknown prices blank, and attach photos or receipts. Review scan photos for people, reflections and private details before attaching them.
+
+In **Knolling**, click an object to see its inventory details. Choose **Edit item** to update a saved record or **Review item** to save a model suggestion without leaving the view.
+
+Records and attachments live in this browser profile at this exact address. `localhost` and `127.0.0.1` have separate storage. Use **Back up room** after changes and keep the unencrypted ZIP securely on another device. **Restore** replaces the selected room’s inventory after confirmation. Clearing site data removes local records.
+
+For a theft report, edit each affected record, choose **Mark as stolen** and enter the quantity missing. Open **Reports** and choose **Theft claim** to add incident details, review totals and export just those losses. Extract the ZIP before opening `report.html` so photos and receipt links work. The ZIP also includes an itemized CSV. A report export cannot be used as a backup. The app does not send reports anywhere.
+
+Run the inventory tests with `node --test tools/inventory.test.mjs`.
 
 ## Capture your own space
 
@@ -46,11 +58,11 @@ Example request:
 
 Start with [the format guide](.agents/skills/scan-to-threejs/references/house-capture.md) and [project layout](.agents/skills/scan-to-threejs/references/project-layout.md). Helpers need Python 3; photo comparisons need Pillow, and optional depth reconstruction needs NumPy, Open3D and Pillow. Capture scripts use the `agent-browser` CLI.
 
-A new room goes in `demos/<id>/` and is registered in `demos/index.ts`. The office example retains its earlier reconstruction layers (`office-v2`, `office-latest`, `office-v4`) to preserve the final geometry.
+Create private rooms in `demos/local/<id>/index.ts` and export the room module as the default export. The local viewer discovers these rooms automatically.
 
 ## Privacy and licensing
 
-Only the office example is distributed. No other rooms, connected-house layout, original scan bundles, or development Git history are included. Keep your captures private; inspect assets before publishing your own demo.
+The public build excludes private rooms, scans and inventory backups. Keep your captures private and inspect assets before publishing your own demo.
 
 Reusable source code and the skill are MIT licensed. The supplied office images/textures have separate [asset terms](ASSETS-LICENSE.md). Third-party marks, artwork and depicted products are not licensed by the code license.
 

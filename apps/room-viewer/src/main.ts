@@ -1,5 +1,5 @@
 import { appURL } from './asset-base';
-import { collectInventory, showKnolling, stopKnolling } from './knolling';
+import { collectInventory, showKnolling, stopKnolling, suggestedItems } from './knolling';
 import { showLayout } from './layout';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -29,7 +29,7 @@ function toggleControls(open: boolean) {
 }
 controlsToggle.addEventListener('click', () => toggleControls(controlsToggle.getAttribute('aria-expanded') !== 'true'));
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && document.body.classList.contains('controls-open')) {
+  if (event.key === 'Escape' && !document.querySelector('dialog[open]') && document.body.classList.contains('controls-open')) {
     toggleControls(false);
     controlsToggle.focus();
   }
@@ -110,6 +110,24 @@ let roomRequest = 0;
 const statusEl = document.querySelector<HTMLOutputElement>('#viewer-status')!;
 const layoutHost = document.querySelector<HTMLElement>('#layout')!;
 const knollingHost = document.querySelector<HTMLElement>('#knolling')!;
+const inventoryHost = document.querySelector<HTMLElement>('#inventory')!;
+const inventoryToggle = document.querySelector<HTMLButtonElement>('#inventory-toggle')!;
+inventoryToggle.addEventListener('click', () => setMode(mode === 'inventory' ? 'orbit' : 'inventory'));
+let closeInventory: (() => void) | undefined;
+async function openInventory() {
+  closeInventory?.();
+  const owner = room!;
+  const id = activeRoomId;
+  inventoryHost.textContent = 'Opening inventory…';
+  try {
+    const { mount } = await import('./inventory/view');
+    if (mode !== 'inventory' || owner !== room) return;
+    closeInventory = mount(inventoryHost, id, roomById(id).label, suggestedItems(owner), owner.photos ?? [], owner.purchases);
+  } catch (error) {
+    console.error(error);
+    inventoryHost.textContent = 'Could not open inventory. Reload the viewer to retry.';
+  }
+}
 let reference: THREE.Object3D | undefined;
 let referenceLoading: Promise<THREE.Object3D> | undefined;
 let referenceEpoch = 0;
@@ -198,7 +216,7 @@ async function loadRoom(id: string, updated?: RoomModule) {
   orbit.maxDistance = mod.id === 'house' ? 80 : 30;
   collectInventory(room);
   room.optimize?.({ static: true });
-  if (mode !== 'layout' && mode !== 'knolling' && !['layout', 'knolling'].includes(new URLSearchParams(location.search).get('view') ?? '')) await prepareRendering();
+  if (usesRoomCamera(mode) && usesRoomCamera(new URLSearchParams(location.search).get('view'))) await prepareRendering();
   if (request !== roomRequest) { releaseReplaced(); return; }
 
   if (room.layout) showLayout(layoutHost, room.layout, mod.label);
@@ -221,7 +239,8 @@ async function loadRoom(id: string, updated?: RoomModule) {
   // HMR can rebuild hundreds of meshes repeatedly during an authoring session.
   // Release the superseded GPU allocations after the replacement is compiled.
   releaseReplaced();
-  if (mode === 'knolling') void showKnolling(knollingHost, room, mod.label);
+  if (mode === 'knolling') void showKnolling(knollingHost, room, mod);
+  if (mode === 'inventory') void openInventory();
   invalidate();
 }
 
@@ -313,7 +332,10 @@ async function setSource(next: Source, force = false) {
 
 // --- Navigation modes ------------------------------------------------------
 
-type Mode = 'orbit' | 'walk' | 'layout' | 'knolling';
+type Mode = 'orbit' | 'walk' | 'layout' | 'knolling' | 'inventory';
+function usesRoomCamera(view: string | null) {
+  return view !== 'layout' && view !== 'knolling' && view !== 'inventory';
+}
 let mode: Mode = 'orbit';
 const savedOrbit = { position: new THREE.Vector3(), target: new THREE.Vector3() };
 
@@ -323,17 +345,22 @@ function setMode(next: Mode) {
   keys.clear();
   walkVelocity.set(0, 0);
   clearDamping();
-  if (next === 'walk') toggleControls(false);
+  if (next === 'walk' || next === 'inventory') toggleControls(false);
   const previous = mode;
   mode = next;
   layoutHost.hidden = mode !== 'layout';
-  canvas.hidden = mode === 'layout' || mode === 'knolling';
+  canvas.hidden = !usesRoomCamera(mode);
+  inventoryHost.hidden = mode !== 'inventory';
+  inventoryToggle.setAttribute('aria-pressed', String(mode === 'inventory'));
+  document.body.classList.toggle('inventory-mode', mode === 'inventory');
+  if (mode === 'inventory') void openInventory();
+  else { closeInventory?.(); closeInventory = undefined; }
   knollingHost.hidden = mode !== 'knolling';
   document.body.classList.toggle('knolling-mode', mode === 'knolling');
-  if (mode === 'knolling') void showKnolling(knollingHost, room, roomById(roomId).label);
+  if (mode === 'knolling') void showKnolling(knollingHost, room, roomById(activeRoomId));
   else stopKnolling();
   document.body.classList.toggle('layout-mode', mode === 'layout');
-  hud.querySelector<HTMLElement>('[data-group=source]')!.hidden = mode === 'layout' || mode === 'knolling';
+  hud.querySelector<HTMLElement>('[data-group=source]')!.hidden = !usesRoomCamera(mode);
   const url = new URL(location.href);
   url.searchParams.set('view', mode);
   history.replaceState(null, '', url);
@@ -356,7 +383,7 @@ function setMode(next: Mode) {
     orbit.update();
   }
 
-  if (mode !== 'layout' && mode !== 'knolling') void prepareRendering();
+  if (usesRoomCamera(mode)) void prepareRendering();
   navigation.hidden = mode !== 'orbit';
   activate('mode', mode);
   invalidate();
@@ -590,7 +617,7 @@ function renderFrame(time: number) {
   pendingFrame = 0;
   const dt = previousTime ? Math.min((time - previousTime) / 1000, 0.05) : 1 / 60;
   previousTime = time;
-  if (mode === 'layout' || mode === 'knolling' || document.hidden || !room || preparing) { lastFrame = 0; previousTime = 0; return; }
+  if (!usesRoomCamera(mode) || document.hidden || !room || preparing) { lastFrame = 0; previousTime = 0; return; }
   else if (mode === 'walk') updateWalk(dt);
   else if (transition) {
     const progress = reducedMotion.matches ? 1 : Math.min(1, (time - transition.start) / 350);
@@ -661,7 +688,7 @@ if (import.meta.hot) {
 await loadRoom(new URLSearchParams(location.search).get('room') ?? ROOMS[0].id);
 
 const initialView = new URLSearchParams(location.search).get('view');
-if (initialView === 'layout' || initialView === 'knolling') setMode(initialView);
+if (initialView === 'layout' || initialView === 'knolling' || initialView === 'inventory') setMode(initialView);
 else restoreCameraLink();
 updateCameraHelper();
 

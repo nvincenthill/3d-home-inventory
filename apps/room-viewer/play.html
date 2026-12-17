@@ -6,7 +6,7 @@
     <title>Room Playground</title>
     <link rel="stylesheet" href="/src/play/play.css" />
   </head>
-  <body>
+  <body data-page="play">
     <canvas id="scene" tabindex="0" aria-label="Room playground"></canvas>
     <div id="loader"><div class="bar"><div class="fill"></div></div><p class="msg">Loading playground…</p></div>
     <header id="play-toolbar" hidden>
@@ -45,11 +45,11 @@
         <button id="go" class="primary">Back to throwing</button>
         <div class="secondary-actions"><button id="reset" data-reset>Reset objects</button><button id="mute" aria-pressed="false">Sound on</button></div>
         <p class="game-note overhead-only">In Throw mode, click an object to throw it immediately. Drag in Orbit or Pan mode. Scroll or pinch to zoom. Alt + left-drag also orbits; right-drag, Shift-drag, or Shift-scroll pans. Arrow keys pan; + / − zoom. Home restores the original view. Knock other objects out of place to score. R resets the round; Esc pauses.</p>
-        <p class="game-note fpv-only">Click Enter office to capture your mouse. If mouse capture is unavailable, click objects directly and right-drag to look. Esc pauses. E picks up or drops what you’re holding (right-click also drops with mouse capture); scroll adjusts its distance. R returns you to the entrance. Reset objects starts the room over.</p>
+        <p class="game-note fpv-only">Click Enter room to capture your mouse. If mouse capture is unavailable, click objects directly and right-drag to look. Esc pauses. E picks up or drops what you’re holding. Right-click also drops with mouse capture. Scroll adjusts its distance. R returns you to the entrance. Reset objects starts the room over.</p>
         <p class="back"><a href="/">← Back to the viewer</a></p>
       </div>
     </div>
     <div id="stats" hidden></div>
-    <script type="module" src="/src/play/main.ts"></script>
+    <script type="module" src="/src/start.ts"></script>
   </body>
 </html>

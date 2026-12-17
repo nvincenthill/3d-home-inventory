@@ -47,6 +47,8 @@ export interface BuiltRoom {
   optimize?(opts?: { static?: boolean }): { meshesBefore: number; meshesAfter: number; batches: number } | void;
   /** posed reference photos (House Capture bundles), in room coordinates */
   photos?: PhotoPose[];
+  /** A reviewed local inventory backup to merge once per browser profile. */
+  purchases?: { key:string; url:string };
 }
 
 /** GTAO tuning (see GTAOPass.updateGtaoMaterial); intensity = blend strength */
@@ -85,5 +87,6 @@ export interface RoomLayout {
   polygon: number[][];
   walls: { a: number[]; b: number[]; u: number[]; length: number;
     openings: { kind: string; u0: number; u1: number }[] }[];
-  objects: { category: string; center: number[]; size: number[]; rotY: number }[];
+  /** Optional non-rectangular footprint in room-space [x,z] meters. */
+  objects: { category: string; center: number[]; size: number[]; rotY: number; footprint?: number[][] }[];
 }

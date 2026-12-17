@@ -111,8 +111,6 @@ const BASE: AutoTagConfig = {
 
 /** Rooms whose objects are tagged by hand get no fallback */
 const PER_ROOM: Record<string, Partial<AutoTagConfig>> = {
-  'office-v2': {},
-  office: {}, // the first office pass names nothing, so only named things (none yet) qualify
   house: { enabled: false }, // Preserve explicit prop tags; never detach architecture from assembled rooms.
 };
 
