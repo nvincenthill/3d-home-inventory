@@ -1,6 +1,8 @@
-# 3D Model Anything
+# 3D Home Inventory
 
-Fork of [wesbos/3d-model-anything](https://github.com/wesbos/3d-model-anything) by Wes Bos, adding a local database for room inventories.
+Scan a room in 3D, rebuild it as an editable Three.js scene, and keep an inventory of what's in it, with receipts and replacement values, in a local database.
+
+Fork of [wesbos/3d-model-anything](https://github.com/wesbos/3d-model-anything) by Wes Bos, extended with inventory management.
 
 [![Watch the video: 3D Model Anything](docs/images/thumb-1.png)](https://www.youtube.com/watch?v=JGQCcCzuS88)
 
