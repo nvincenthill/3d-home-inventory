@@ -28,6 +28,75 @@ Open http://127.0.0.1:5188. Explore your rooms in dollhouse, walking, overhead, 
 
 Your own rooms live in `demos/local/<id>/index.ts`, which git ignores. Export the room module as the default export, and the dev server lists it automatically. See [Rebuild a room](#rebuild-a-room) to create one from a scan.
 
+## Guide: scan and inventory a room
+
+### 1. Get what you need
+
+- An iPhone Pro or iPad Pro with LiDAR, on iOS 17 or newer
+- The free **3D Model Anything** app from the App Store
+- A Mac with Node.js 24, Python 3 and Pillow (`pip3 install pillow`)
+- A coding agent that supports local skills, such as Claude Code or Codex
+- The `agent-browser` CLI, which the capture scripts use (`npm install -g agent-browser && agent-browser install`)
+
+### 2. Prepare the room
+
+- Turn on the lights and open the blinds.
+- Arrange things the way you want them recorded.
+- Put away private documents and close anything confidential on screens.
+- Free up storage on your phone.
+
+Start with one room you know well, like an office.
+
+### 3. Scan it
+
+In the app, create a house, tap **Scan a room**, name it, and tap **Scan**. Turn on high-resolution automatic photos for more detail. Walk the room slowly in three passes:
+
+1. **Structure:** walls, corners, floor, ceiling, windows and doors.
+2. **Furniture:** desks, chairs, shelves, cabinets and other large pieces.
+3. **Details:** electronics, books, plants and small objects, from several angles.
+
+The mesh shows green where photo coverage is good and red where it needs more. Use the shutter for close-ups of anything you want to inventory. When you're done, tap **Finish room**, check the preview, and finish the session.
+
+### 4. Move the scan to your Mac
+
+Open the saved room, tap **Share room (.zip)**, and AirDrop it to your Mac. Keep the original ZIP as a backup.
+
+### 5. Set up the project
+
+```sh
+git clone https://github.com/nvincenthill/3d-home-inventory.git
+cd 3d-home-inventory
+npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:5188 and check that the example office loads.
+
+### 6. Rebuild the room
+
+Open the project in your coding agent and ask it to rebuild the room. For example:
+
+> Use the scan-to-threejs skill to rebuild my office. Extract the room ZIP in my Downloads folder into data/captures-in/my-office. Use the scan's measurements for the walls, floor, ceiling, windows, doors, furniture and major objects, and keep each object editable. Add it as a private room in demos/local/my-office, compare renders from the original camera positions with the photos, and show me the first working version before adding detail.
+
+Scans, photos and `demos/local/` stay out of git.
+
+### 7. Refine it
+
+Detail comes from repeated comparison against the photos. Ask for one round at a time:
+
+1. **Furniture:** match each major piece's shape, proportions and materials, with before-and-after comparisons.
+2. **Small objects:** add electronics, books, plants and shelf contents where the photos show them.
+3. **Realism:** match floors, wall colors, finishes and lighting, then fix the biggest differences from the photos.
+
+### 8. Inventory your things
+
+In the viewer, choose your room, then **Inventory**:
+- Review the items the model suggests, and add anything it missed.
+- Enter quantities and prices, and attach photos and receipts.
+- In **Knolling**, click an object to see or edit its record.
+
+Then back up `data/inventory/` to another device. If something is ever stolen, see [File a theft claim](#file-a-theft-claim).
+
 ## Inventory
 
 ### Record items
