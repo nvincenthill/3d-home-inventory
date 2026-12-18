@@ -21,7 +21,7 @@ type Props = {
 ```
 
 ## Why
-Method syntax prevents Next.js serialization warnings when passing functions across the server/client boundary in `'use client'` components, and is consistent with TypeScript interface conventions.
+Method syntax reads like the rest of an interface's members and keeps callback-bearing option objects consistent across the codebase.
 
 ## Exception
 Standalone type aliases for function types (not props) may use arrow syntax:

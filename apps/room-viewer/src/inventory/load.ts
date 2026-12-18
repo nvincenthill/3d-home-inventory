@@ -1,13 +1,16 @@
 import { empty, mergePurchases, read, save } from './records';
 import { restore } from './export';
+import { importLegacyInventories } from './legacy';
 
 export type Purchases = { key:string; url:string };
 
 /** Both the inventory page and a single item can be the first visit to a room. */
 export async function loadInventory(id:string, purchases:Purchases|undefined, owner:HTMLElement,
     loading?:()=>void) {
+  const legacyWarning=await importLegacyInventories().then(()=>'',
+    ()=>'Could not copy inventory saved in this browser to the local database. Reload to try again.');
   let data=await read(id);
-  let notice='', warning='';
+  let notice='', warning=legacyWarning;
   if(owner.isConnected && purchases && !data.imports?.includes(purchases.key)) {
     loading?.();
     try {

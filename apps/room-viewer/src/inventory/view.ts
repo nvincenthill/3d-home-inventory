@@ -22,8 +22,8 @@ export function mount(host: HTMLElement, id: string, room: string, suggestions: 
     <p class="inv-message" role="status"></p>
     <div class="inv-list"></div>
     <div class="inv-foot">
-      ${icons.lock}<div><strong>Saved in this browser only</strong>
-      <p>Keep a backup with your receipts on another device. Clearing browser data removes your inventory.</p></div>
+      ${icons.lock}<div><strong>Saved on this computer</strong>
+      <p>Records and receipts are kept in data/inventory by the local server. Keep a backup on another device.</p></div>
       <div class="inv-tools">${button('backup','Back up room','',icons.save)}${button('restore','Restore')}</div>
       <input type="file" accept=".zip" hidden>
     </div>
@@ -153,7 +153,7 @@ export function mount(host: HTMLElement, id: string, room: string, suggestions: 
     render(); page.inert=false;
     if(result.warning || result.notice) message.textContent=result.warning || result.notice;
   }).catch(()=>{
-    message.textContent='Inventory storage is unavailable. Allow browser site data and reload to try again.';
+    message.textContent='Could not reach the inventory database. Make sure npm run dev is running, then reload.';
   });
   return ()=>{release();host.querySelectorAll('dialog').forEach(d=>d.close());page.remove();};
 }

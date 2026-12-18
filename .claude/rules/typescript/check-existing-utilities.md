@@ -22,13 +22,13 @@ Before writing a new helper function or utility, search the codebase for an exis
 
 ## Forbidden
 ```ts
-// Inside a demo scene or viewer file
-function disposeTree(root: Object3D) { ... }   // already in packages/room-runtime/dispose.ts
+// Inside a demo scene
+function makeBox(size: V3, center: V3, material: Material) { ... }   // already box() in packages/room-runtime/helpers.ts
 ```
 
 ## Required
 ```ts
-import { disposeTree } from '../../packages/room-runtime/dispose'
+import { box } from '../../packages/room-runtime/helpers'
 ```
 
 Keeping shared logic in `packages/` makes it testable, discoverable, and reusable across demo scenes and the viewer.

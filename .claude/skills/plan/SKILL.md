@@ -30,12 +30,12 @@ Read in this order:
 1. All existing plan files in `plans/` — understand what has already been decided
 2. The `CLAUDE.md` project rules
 3. Source files directly relevant to the feature being planned:
-   - If it touches the frontend, read `frontend/` structure, relevant components, hooks, types
-   - If it touches the backend, read `backend/` structure, relevant routers, models, schemas
-   - If it touches data fetching, read existing hooks and query patterns
-   - If it touches auth, read middleware and auth utilities
-   - If it touches the DB, read existing Alembic migrations and SQLAlchemy models
-4. Config files that constrain the plan (`tsconfig.json`, `pyproject.toml`, `docker-compose.yml`, etc.)
+   - If it touches the viewer, read `apps/room-viewer/` (entry points, `src/`, `vite.config.ts`)
+   - If it touches rendering, materials, lighting or walls, read `packages/room-runtime/`
+   - If it touches physics, the player or interaction, read `packages/room-physics/`
+   - If it touches a room scene, read `demos/index.ts` and the relevant `demos/<room>/`
+   - If it touches scanning or reconstruction, read `.agents/skills/scan-to-threejs/` (SKILL.md, references, scripts)
+4. Config files that constrain the plan (`tsconfig.json`, `package.json`, `apps/room-viewer/vite.config.ts`, `.github/workflows/check.yml`)
 
 Use Glob to discover file structure. Use Read to read individual files. Use Grep to find usages of relevant patterns. Read before concluding anything about the codebase.
 
@@ -57,9 +57,9 @@ Present these to the user as a numbered list before writing the plan:
 ```
 Before writing the plan, I found the following questions and conflicts:
 
-1. [Conflict] auth.md specifies Google OAuth only, but your description mentions an email field. Should I assume this is for display only, not login?
-2. [Question] Should this component live in `components/NewsFeedTable/` alongside the column definitions, or in `components/` at the top level?
-3. [Assumption I'm making] I'm treating this as a client component because it uses onClick — is that correct, or should it stay a server component with a form action?
+1. [Conflict] knolling.md keeps inventory keys on every mesh, but batching merges meshes. Should batched parts keep their keys?
+2. [Question] Should this helper live in `packages/room-runtime/` so demo scenes can share it, or stay inside `apps/room-viewer/src/`?
+3. [Assumption I'm making] I'm treating this as viewer-only, not part of the play.html playground — is that correct?
 ```
 
 Wait for the user to respond before writing the plan. If the user says "proceed" or confirms the assumptions are fine, continue with those assumptions documented explicitly.
@@ -83,7 +83,7 @@ One short paragraph: what this is, why it exists, and how it fits into the syste
 - Explicit things this plan does NOT do (prevents scope creep)
 
 ## Depends On
-- Links to other plan files this plan builds on (e.g. [auth.md](./auth.md))
+- Links to other plan files this plan builds on (e.g. [knolling.md](./knolling.md))
 
 ## Codebase Findings
 What was found in the actual source files that shaped this plan. Call out:
@@ -95,10 +95,10 @@ What was found in the actual source files that shaped this plan. Call out:
 High-level design: data flow, component hierarchy, key decisions, and the reasoning behind them.
 
 ## API / Interface
-Public interface: component props (with types), API endpoints, hook signatures, exported functions. Use actual TypeScript types from the codebase, not placeholders.
+Public interface: exported functions, classes, option objects and URL parameters. Use actual TypeScript types from the codebase, not placeholders.
 
 ## Data Model
-New or modified DB tables, Pydantic schemas, Zod schemas, or TypeScript types. Reference existing models from the codebase.
+New or modified TypeScript types, room/scan file formats, or JSON schemas. Reference existing models from the codebase.
 
 ## File Changes
 Explicit list of every file that will be created or modified:

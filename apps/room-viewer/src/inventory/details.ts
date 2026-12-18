@@ -50,7 +50,7 @@ export async function showItem(host:HTMLElement, id:string, room:string,
   const status=item ? item.stolen ? item.stolen+' stolen' : 'Recorded' :
     !data ? 'From room model' : data.dismissed.includes(suggestion.key) ? 'Skipped' : 'To review';
   const category=item?.category ?? suggestion.category;
-  const notice=!data?'Inventory storage is unavailable. Allow browser site data and reload to try again.':
+  const notice=!data?'Could not reach the inventory database. Make sure npm run dev is running, then reload.':
     result.warning || (!item?'This model suggestion hasn’t been saved to your inventory.':'');
   content.innerHTML=`
     <div class="inv-summary">

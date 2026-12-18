@@ -48,10 +48,10 @@ Decompose the plan into phases and atomic tasks. Each task must be:
 Group tasks into logical phases. Use phases from the plan's Implementation Plan as a starting point, but split or merge them based on actual dependencies found in the codebase. Common phase patterns:
 
 - **Setup** — config files, package installs, env vars, directory scaffolding
-- **Foundation** — base types, shared utilities, DB models, API schemas
-- **Core implementation** — main feature logic, components, endpoints
+- **Foundation** — base types, shared utilities in `packages/`, file formats
+- **Core implementation** — main feature logic, scene code, viewer UI
 - **Integration** — wiring pieces together, hooking into existing systems
-- **Tests** — unit tests, component tests, coverage verification
+- **Tests** — Node tests in `tools/`, Python tests for skill scripts
 - **CI / verification** — pipeline steps, final typecheck, build validation
 
 ### Task format
@@ -75,17 +75,17 @@ Group tasks into logical phases. Use phases from the plan's Implementation Plan 
 ...
 
 ### Verification
-- [ ] All TypeScript files typecheck with `tsc --noEmit`
-- [ ] All new tests pass with `pnpm test:ci`
-- [ ] No ESLint errors with `pnpm lint`
-- [ ] Feature works end-to-end in `docker compose up`
+- [ ] All TypeScript files typecheck with `npx tsc`
+- [ ] `npm run build` succeeds
+- [ ] All tests pass with `node --test tools/*.test.mjs`
+- [ ] Feature works end-to-end in `npm run dev`
 ```
 
 ### Task writing rules
-- Name the actual file path, not a vague description: `Create frontend/lib/hooks/useTradeSignals.ts` not `Create the hook`
-- For TypeScript tasks, include a typecheck task immediately after any batch of new `.ts`/`.tsx` files
-- For backend tasks, include an Alembic migration task whenever a model changes
-- For any new component, include a corresponding test task in the Tests phase
+- Name the actual file path, not a vague description: `Create packages/room-runtime/wall-trim.ts` not `Create the helper`
+- For TypeScript tasks, include a typecheck task immediately after any batch of new `.ts` files
+- When a room or scan file format changes, include a task to update existing data in `demos/` and the scan-to-threejs scripts that read it
+- For any new module with logic, include a corresponding test task in the Tests phase
 - Do not duplicate tasks already marked done in the plan's Implementation Plan
 - If the plan has unresolved Open Questions, add a task to resolve each one before the phase that depends on it
 

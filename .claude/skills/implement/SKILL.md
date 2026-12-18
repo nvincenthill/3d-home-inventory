@@ -29,8 +29,8 @@ Implement the plan: $ARGUMENTS
 
 ### Type Safety
 - Never use `any` or `unknown` types — always use precise TypeScript types or generics
-- After every file change that touches TypeScript, run `pnpm typecheck` and fix all errors before moving to the next step
-- After every Python change, run `ruff check` and fix before continuing
+- After every file change that touches TypeScript, run `npx tsc` and fix all errors before moving to the next step
+- After every Python change, run `ruff check` and fix before continuing; run `test_house_import.py` if the scan-to-threejs scripts changed
 
 ### Tests
 - Write tests for every non-trivial function, hook, component, and service — tests are not optional
@@ -38,7 +38,8 @@ Implement the plan: $ARGUMENTS
 - Test behavior, not implementation — assert on outputs and side effects, not internal state
 - Cover the unhappy path: error states, empty states, boundary conditions, and invalid inputs
 - For async code, test loading states and failure modes explicitly
-- Mock at the boundary closest to external systems (network, DB, filesystem) — do not mock your own code
+- Mock at the boundary closest to external systems (network, filesystem, GPU/WebGL) — do not mock your own code
+- Visual changes to a room are verified with the scan-to-threejs matched-camera comparison, not unit tests
 
 ### Code Quality
 - **Prefer pure functions** — functions that take inputs and return outputs with no side effects are easier to test, reason about, and reuse; reach for them first before writing stateful or effectful code
@@ -55,8 +56,8 @@ Implement the plan: $ARGUMENTS
 - No TODO comments — if something is incomplete, it is a task in the plan
 
 ### Style
-- Consistent formatting — run the formatter (`prettier` for TS, `ruff format` for Python) after each file
-- Imports ordered: external packages first, then internal absolute imports (`@/`), then relative imports — separated by blank lines
+- Consistent formatting — match the surrounding file's style for TS (no formatter is configured); run `ruff format` for Python
+- Imports ordered: external packages first (`three`, `@dimforge/rapier3d-compat`), then relative imports — separated by blank lines
 - No dead code — do not leave commented-out code, unused imports, or unreachable branches
 
 ---
@@ -70,4 +71,4 @@ Before marking any task complete, verify:
 - [ ] Pure functions used where state/effects are not required
 - [ ] Naming is clear and self-explanatory without comments
 - [ ] Typecheck passes with zero errors
-- [ ] Linter passes with zero errors
+- [ ] `npm run build` succeeds and `node --test tools/*.test.mjs` passes
