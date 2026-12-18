@@ -4,11 +4,18 @@ Scan a room in 3D, rebuild it as an editable Three.js scene, and keep an invento
 
 Fork of [wesbos/3d-model-anything](https://github.com/wesbos/3d-model-anything) by Wes Bos, extended with inventory management.
 
-[![Watch the video: 3D Model Anything](docs/images/thumb-1.png)](https://www.youtube.com/watch?v=JGQCcCzuS88)
+[![Watch the original project's video: 3D Model Anything](docs/images/thumb-1.png)](https://www.youtube.com/watch?v=JGQCcCzuS88)
 
-Use a room scan and photographs to build an editable Three.js scene. The **scan-to-threejs** skill guides a coding agent through measurement, modeling and comparison with the original photos. Use the **web viewer** to explore the room and document its contents.
+## How it works
 
-## Run the viewer
+1. **Scan.** Capture a room with a LiDAR scanning app and export it, for example a `house-capture` export from the 3D Model Anything iPhone app.
+2. **Rebuild.** A coding agent uses the **scan-to-threejs** skill to turn the scan and its photos into an editable Three.js scene, checking its work against the original photographs.
+3. **Inventory.** Open the room in the **web viewer** and record what's in it: items, quantities, prices, photos and receipts. The model suggests items it finds in the scene.
+4. **Report.** Export an itemized inventory, or a theft claim with just the losses, as a ZIP with an HTML report, a CSV and the evidence files.
+
+Everything runs locally. Inventory data stays on your computer and is never sent anywhere.
+
+## Quick start
 
 Use Node.js 24 (see `.nvmrc`).
 
@@ -17,51 +24,81 @@ npm ci
 npm run dev
 ```
 
-Open http://127.0.0.1:5188. Explore your rooms in dollhouse, walking, overhead, wireframe and knolling views. The playground is at `/play.html?mode=fpv`.
+Open http://127.0.0.1:5188. Explore your rooms in dollhouse, walking, overhead, wireframe and knolling views, and choose **Inventory** to record what's in them. The physics playground is at `/play.html?mode=fpv`.
 
-```sh
-npm run build
-npm run preview
-```
+Your own rooms live in `demos/local/<id>/index.ts`, which git ignores. Export the room module as the default export, and the dev server lists it automatically. See [Rebuild a room](#rebuild-a-room) to create one from a scan.
 
-The production preview shows an empty room list because private rooms are available only through the local development server.
+## Inventory
 
-## Document belongings
+### Record items
 
-Choose **Inventory** in the viewer. Review a suggestion from the model or choose **Add item** for anything missing. Only saved items count. Enter prices in USD per unit, leave unknown prices blank, and attach photos or receipts. Review scan photos for people, reflections and private details before attaching them.
+Choose **Inventory** in the viewer.
+- **Add items:** review a suggestion from the model, or choose **Add item** for anything missing. Only saved items count toward totals.
+- **Prices:** enter them in USD per unit, and leave unknown prices blank.
+- **Evidence:** attach photos or receipts (JPEG, PNG, WebP or PDF). Check scan photos for people, reflections and private details before attaching them.
 
-In **Knolling**, click an object to see its inventory details. Choose **Edit item** to update a saved record or **Review item** to save a model suggestion without leaving the view.
+In **Knolling**, click an object to see its inventory details. Choose **Edit item** to update a saved record, or **Review item** to save a model suggestion without leaving the view.
 
-Records are saved by the local development server, not the browser, so clearing site data does not remove them. `npm run dev` keeps them in `data/inventory/`: a local Postgres database (PGlite) in `db/` and attachments in `evidence/`. That folder is ignored by git and holds unencrypted personal and policy details. To back it up, stop the dev server and copy `data/inventory/` to secure storage. **Back up room** still exports one room as a ZIP, and **Restore** replaces the selected room’s inventory after confirmation. The production preview and public build do not save inventory.
+A room can include a list of past purchases. The first time you open that room, its records and replacement estimates are imported. Later updates fill in gaps without undoing your edits or bringing back items you removed.
 
-Inventories saved in this browser before the database existed are copied into it automatically when you open an inventory, for any room the database does not have yet. A room that is already in the database is never overwritten. The browser copy stays where it was. To test against a separate database, start the dev server with `INVENTORY_DATA_DIR=<folder>`.
+### Where your data is stored
 
-For a theft report, edit each affected record, choose **Mark as stolen** and enter the quantity missing. Open **Reports** and choose **Theft claim** to add incident details, review totals and export just those losses. Extract the ZIP before opening `report.html` so photos and receipt links work. The ZIP also includes an itemized CSV. A report export cannot be used as a backup. The app does not send reports anywhere.
+The local dev server saves inventories, not the browser, so clearing site data does not remove them. `npm run dev` keeps everything in `data/inventory/`:
+- `db/`: a local Postgres database (PGlite)
+- `evidence/`: attachments, named by their SHA-256 hash
 
-Run the inventory tests with `npm test`.
+That folder is ignored by git and holds unencrypted personal and policy details. The production preview and the public build do not save inventory.
 
-To change the database schema, edit `apps/room-viewer/server/schema.ts`, run `npm run db:generate` and commit the generated SQL in `apps/room-viewer/server/migrations/`. Pending migrations apply automatically when `npm run dev` starts. `npm run db:studio` opens a local browser for the data; stop the dev server first, because only one process can open the database at a time.
+Inventories from earlier versions, which were saved in the browser, are copied into the database automatically. Each one is copied when you open an inventory, if the database doesn't have that room yet. A room already in the database is never overwritten, and the browser copy stays where it was.
 
-## Import a room scan
+### Back up and restore
 
-Extract the scan ZIP into `data/captures-in/<room>/`. Git ignores this directory. The import tools support individual sessions (`house-capture/5`) and whole houses (`house-project/1`).
+- **Everything:** stop the dev server and copy `data/inventory/` to secure storage on another device.
+- **One room:** choose **Back up room** to export it as a ZIP. **Restore** replaces that room's inventory after you confirm.
 
-## Use the skill
+### File a theft claim
 
-The skill lives at `.agents/skills/scan-to-threejs/SKILL.md`. Open this repository in an agent that supports local skills and ask it to use **scan-to-threejs** with your extracted export. You can also copy that skill directory into your agent's skill directory; the companion viewer/runtime in this repo is still needed for its capture workflow.
+1. Edit each affected record, choose **Mark as stolen** and enter the quantity missing.
+2. Open **Reports**, choose **Theft claim**, and add the incident details.
+3. Review the totals and export. The ZIP contains `report.html`, an itemized CSV and the evidence for the lost items only.
 
-Example request:
+Extract the ZIP before opening `report.html`, so its photos and receipt links work. Report exports leave out private order links, and they can't be used as a backup.
+
+## Rebuild a room
+
+Extract a scan export into `data/captures-in/<room>/`, which git ignores. The import tools support single sessions (`house-capture/5`) and whole houses (`house-project/1`).
+
+The skill lives at `.agents/skills/scan-to-threejs/SKILL.md`. Open this repository in an agent that supports local skills and ask it to use **scan-to-threejs** with your export. For example:
 
 > Use scan-to-threejs to rebuild the room in data/captures-in/my-room. Inspect the measurements and photos, create an editable scene, and compare rendered views with the original photographs.
 
-Start with [the format guide](.agents/skills/scan-to-threejs/references/house-capture.md) and [project layout](.agents/skills/scan-to-threejs/references/project-layout.md). Helpers need Python 3; photo comparisons need Pillow, and optional depth reconstruction needs NumPy, Open3D and Pillow. Capture scripts use the `agent-browser` CLI.
+You can copy the skill into another agent's skill folder, but its capture workflow still needs this repo's viewer and runtime. Start with [the format guide](.agents/skills/scan-to-threejs/references/house-capture.md) and [project layout](.agents/skills/scan-to-threejs/references/project-layout.md).
 
-Create private rooms in `demos/local/<id>/index.ts` and export the room module as the default export. The local viewer discovers these rooms automatically.
+Requirements:
+- Python 3 for the helper scripts
+- Pillow for photo comparisons
+- NumPy, Open3D and Pillow for optional depth reconstruction
+- The `agent-browser` CLI for capture scripts
+
+## Development
+
+```sh
+npm run build        # typecheck and production build
+npm test             # inventory, database and API tests
+npm run preview      # production preview (empty room list: private rooms load only in dev)
+```
+
+See [viewer checks](docs/release-status.md) for the full set of build, import and privacy checks that CI runs.
+
+**Database changes:**
+1. Edit `apps/room-viewer/server/schema.ts`.
+2. Run `npm run db:generate`, and commit the generated SQL in `apps/room-viewer/server/migrations/`.
+3. Restart `npm run dev`. Pending migrations apply automatically on startup.
+
+To browse the data, stop the dev server and run `npm run db:studio`. Only one process can open the database at a time. To run a second dev server or tests against a separate database, set `INVENTORY_DATA_DIR=<folder>`.
 
 ## Privacy and licensing
 
-The public build excludes private rooms, scans and inventory backups. Keep your captures private and inspect assets before publishing your own demo.
+The public build excludes private rooms, scans and inventory data. Keep your captures private, and check assets before publishing your own demo.
 
-Reusable source code and the skill are MIT licensed. The supplied office images/textures have separate [asset terms](ASSETS-LICENSE.md). Third-party marks, artwork and depicted products are not licensed by the code license.
-
-See [viewer checks](docs/release-status.md) for build, import and privacy checks.
+Reusable source code and the skill are MIT licensed. The supplied office images and textures have separate [asset terms](ASSETS-LICENSE.md). Third-party marks, artwork and depicted products are not licensed by the code license.
