@@ -1,5 +1,7 @@
 # 3D Model Anything
 
+Fork of [wesbos/3d-model-anything](https://github.com/wesbos/3d-model-anything) by Wes Bos, adding a local database for room inventories.
+
 [![Watch the video: 3D Model Anything](docs/images/thumb-1.png)](https://www.youtube.com/watch?v=JGQCcCzuS88)
 
 Use a room scan and photographs to build an editable Three.js scene. The **scan-to-threejs** skill guides a coding agent through measurement, modeling and comparison with the original photos. Use the **web viewer** to explore the room and document its contents.
