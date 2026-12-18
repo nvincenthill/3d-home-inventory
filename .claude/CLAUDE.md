@@ -1,4 +1,6 @@
-# 3D Model Anything
+# 3D Home Inventory
+
+Fork of wesbos/3d-model-anything, extended with room inventory management.
 
 ## Project Overview
 Use a room scan and photographs to build an editable Three.js scene with an AI coding agent. See `README.md` for the full picture.
